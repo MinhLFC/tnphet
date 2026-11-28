@@ -54,14 +54,14 @@ class QM2025TemplateRenderer {
 
   preloadTemplates() {
     const toanImg = new Image();
-    toanImg.src = QM2025_TEMPLATES.TOAN.imageSrc + '?v=300dpi';
+    toanImg.src = QM2025_TEMPLATES.TOAN.imageSrc + '?v=duallogo300dpi';
     toanImg.onload = () => {
       this.images.TOAN = toanImg;
       this.checkReady();
     };
 
     const khtnImg = new Image();
-    khtnImg.src = QM2025_TEMPLATES.KHTN.imageSrc + '?v=300dpi';
+    khtnImg.src = QM2025_TEMPLATES.KHTN.imageSrc + '?v=duallogo300dpi';
     khtnImg.onload = () => {
       this.images.KHTN = khtnImg;
       this.checkReady();
