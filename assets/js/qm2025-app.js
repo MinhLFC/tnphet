@@ -98,22 +98,52 @@ class QM2025App {
 
   // --- Gán sự kiện người dùng ---
   initEvents() {
-    // 1. Chuyển đổi môn thi (Toán / KHTN)
+    // 1. Chuyển đổi môn thi (Toán / KHTN) — đồng bộ cả dropdown trên Header và nút chọn nhanh trong tab In Phiếu
+    const applyTemplateChange = (newType, notify = true) => {
+      if (!newType || !QM2025_TEMPLATES[newType]) return;
+      this.currentTemplate = newType;
+      window.qm2025OMR.setTemplateType(this.currentTemplate);
+
+      const sel = document.getElementById('templateSelect');
+      if (sel && sel.value !== newType) {
+        sel.value = newType;
+      }
+
+      document.querySelectorAll('.print-template-switch').forEach(btn => {
+        const isActive = btn.getAttribute('data-print-template') === newType;
+        btn.classList.toggle('btn-primary', isActive);
+        btn.classList.toggle('btn-outline-primary', !isActive);
+        btn.classList.toggle('bg-white', !isActive);
+      });
+
+      const previewCanvas = document.getElementById('sheetPreviewCanvas');
+      if (previewCanvas && window.qm2025Renderer) {
+        const customInfo = {
+          className: document.getElementById('printClassInput')?.value.trim() || '',
+          subjectName: document.getElementById('printSubjectInput')?.value.trim() || ''
+        };
+        window.qm2025Renderer.renderToCanvas(previewCanvas, this.currentTemplate, customInfo);
+      }
+
+      this.renderAnswerKeyEditor();
+      if (notify) {
+        this.showToast(
+          `Đã chuyển sang mẫu phiếu: ${this.currentTemplate === 'TOAN' ? 'QM 2025 - Toán (12 câu P1)' : 'QM 2025 - Lý, Hóa, Sinh, Địa (18 câu P1)'}`,
+          'info'
+        );
+      }
+    };
+
     const templateSelect = document.getElementById('templateSelect');
     if (templateSelect) {
-      templateSelect.addEventListener('change', (e) => {
-        this.currentTemplate = e.target.value;
-        window.qm2025OMR.setTemplateType(this.currentTemplate);
-        
-        // Cập nhật lại UI preview và Editor đáp án
-        const previewCanvas = document.getElementById('sheetPreviewCanvas');
-        if (previewCanvas) {
-          window.qm2025Renderer.renderToCanvas(previewCanvas, this.currentTemplate);
-        }
-        this.renderAnswerKeyEditor();
-        this.showToast(`Đã chuyển sang cấu trúc đề: ${this.currentTemplate === 'TOAN' ? 'Toán (12 câu P1)' : 'KHTN/KHXH (18 câu P1)'}`, 'info');
-      });
+      templateSelect.addEventListener('change', (e) => applyTemplateChange(e.target.value, true));
     }
+
+    document.querySelectorAll('.print-template-switch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyTemplateChange(btn.getAttribute('data-print-template'), true);
+      });
+    });
 
     // 2. Chuyển các Tab chính
     document.querySelectorAll('.app-tab-btn').forEach(btn => {

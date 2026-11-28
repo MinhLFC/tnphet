@@ -4,7 +4,7 @@
  * Tương thích hoàn toàn với Vercel cleanUrls
  */
 
-const CACHE_NAME = 'qm2025-hcmue-v3';
+const CACHE_NAME = 'qm2025-hcmue-v4';
 const CORE_ASSETS = [
   '/chamthi',
   '/manifest.json',
