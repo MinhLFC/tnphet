@@ -22,10 +22,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Ensure Android SDK Platform 34 & Licenses
+      - name: Configure Android SDK Platform 34
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "Using Android SDK at: $SDK_DIR"
+          echo "sdk.dir=$SDK_DIR" > mobile_app/android_native/local.properties
           SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then
             yes | sudo "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null || true
@@ -36,15 +36,17 @@ jobs:
       - name: Bundle Offline Web App & Vendor Libraries into APK Assets
         run: |
           WWW_DIR="mobile_app/android_native/app/src/main/assets/www"
-          mkdir -p "$WWW_DIR/vendor"
+          mkdir -p "$WWW_DIR/vendor" "$WWW_DIR/assets/css" "$WWW_DIR/assets/js" "$WWW_DIR/assets/images"
           mkdir -p "mobile_app/android_native/app/src/main/res/mipmap-xxhdpi"
 
           # Copy launcher icon
           cp assets/images/pwa-icon-192.png mobile_app/android_native/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
 
-          # Copy core web application & 300-DPI sheets
-          cp chamthi.html index.html lab.html manifest.json "$WWW_DIR/"
-          cp -r assets "$WWW_DIR/"
+          # Copy ONLY QM2025 Grading App files (keeps APK compact ~6MB instead of 80MB)
+          cp chamthi.html manifest.json "$WWW_DIR/"
+          cp assets/css/chamthi.css "$WWW_DIR/assets/css/"
+          cp assets/js/qm2025-*.js "$WWW_DIR/assets/js/"
+          cp assets/images/*.png "$WWW_DIR/assets/images/"
 
           # Download JS libraries for 100% offline execution inside APK
           curl -fsSL --retry 3 "https://cdn.tailwindcss.com" -o "$WWW_DIR/vendor/tailwindcss.js"
@@ -76,6 +78,7 @@ jobs:
 
       - name: Generate Release Signing Keystore
         run: |
+          rm -f mobile_app/android_native/app/release.keystore
           keytool -genkeypair -v \
             -keystore mobile_app/android_native/app/release.keystore \
             -alias qm2025key \
@@ -97,8 +100,18 @@ jobs:
           KEY_ALIAS: qm2025key
           KEY_PASSWORD: hcmue2025
         run: |
-          gradle -p mobile_app/android_native assembleRelease --no-daemon
-          cp mobile_app/android_native/app/build/outputs/apk/release/app-release.apk qm2025-chamthi-hcmue.apk
+          set +e
+          gradle -p mobile_app/android_native assembleRelease --no-daemon --stacktrace > gradle_build.log 2>&1
+          STATUS=$?
+          cat gradle_build.log
+          if [ $STATUS -ne 0 ]; then
+            ERR_MSG=$(grep -E "FAILURE:|What went wrong:|^\* |error:|Exception" gradle_build.log | tail -n 20 | tr '\n' ' ')
+            echo "::error title=Gradle Build Error::$ERR_MSG"
+            exit $STATUS
+          fi
+          set -e
+          APK_OUT=$(find mobile_app/android_native/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          cp "$APK_OUT" qm2025-chamthi-hcmue.apk
           ls -lh qm2025-chamthi-hcmue.apk
 
       - name: Upload APK Workflow Artifact

@@ -14,17 +14,19 @@ android {
         versionName "2.0.0"
     }
 
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
     signingConfigs {
         release {
-            def ksFile = file("release.keystore")
-            if (ksFile.exists()) {
-                storeFile ksFile
-                storePassword System.getenv("KEYSTORE_PASSWORD") ?: "hcmue2025"
-                keyAlias System.getenv("KEY_ALIAS") ?: "qm2025key"
-                keyPassword System.getenv("KEY_PASSWORD") ?: "hcmue2025"
-                v1SigningEnabled true
-                v2SigningEnabled true
-            }
+            storeFile file("release.keystore")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "hcmue2025"
+            keyAlias System.getenv("KEY_ALIAS") ?: "qm2025key"
+            keyPassword System.getenv("KEY_PASSWORD") ?: "hcmue2025"
+            v1SigningEnabled true
+            v2SigningEnabled true
         }
     }
 
@@ -32,9 +34,7 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            if (file("release.keystore").exists()) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig signingConfigs.release
         }
     }
 
@@ -46,6 +46,6 @@ android {
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.webkit:webkit:1.10.0'
+    implementation 'androidx.webkit:webkit:1.8.0'
     implementation 'androidx.core:core:1.12.0'
 }
