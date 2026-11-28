@@ -2,12 +2,14 @@
  * QM2025 Template Generator & Coordinate Definition
  * Trường Đại học Sư phạm TP. Hồ Chí Minh (HCMUE)
  * Phiếu trả lời trắc nghiệm chuẩn Bộ GD&ĐT 2025: Môn Toán & Môn KHTN/KHXH
- * Sử dụng phôi gốc chính thức kèm Logo Đại học Sư phạm TP.HCM sắc nét, không bị lỗi đè chữ
+ * Phôi chuẩn 300 DPI (3072 x 1650 px) in sắc nét + Tọa độ OMR chuẩn 1024 x 550
  */
 
 const QM2025_CONFIG = {
-  WIDTH: 1024,
+  WIDTH: 1024,          // Kích thước chuẩn hóa cho xử lý ảnh OMR tốc độ cao
   HEIGHT: 550,
+  PRINT_WIDTH: 3072,    // Kích thước phôi in chất lượng cao 300 DPI (x3)
+  PRINT_HEIGHT: 1650,
   CORNER_MARKER_SIZE: 22,
   CORNER_PADDING: 17,
 };
@@ -52,14 +54,14 @@ class QM2025TemplateRenderer {
 
   preloadTemplates() {
     const toanImg = new Image();
-    toanImg.src = QM2025_TEMPLATES.TOAN.imageSrc;
+    toanImg.src = QM2025_TEMPLATES.TOAN.imageSrc + '?v=300dpi';
     toanImg.onload = () => {
       this.images.TOAN = toanImg;
       this.checkReady();
     };
 
     const khtnImg = new Image();
-    khtnImg.src = QM2025_TEMPLATES.KHTN.imageSrc;
+    khtnImg.src = QM2025_TEMPLATES.KHTN.imageSrc + '?v=300dpi';
     khtnImg.onload = () => {
       this.images.KHTN = khtnImg;
       this.checkReady();
@@ -69,7 +71,6 @@ class QM2025TemplateRenderer {
   checkReady() {
     if (this.images.TOAN && this.images.KHTN) {
       this.loaded = true;
-      // Trigger update nếu preview đang chờ
       const canvas = document.getElementById('sheetPreviewCanvas');
       if (canvas && window.qm2025App) {
         this.renderToCanvas(canvas, window.qm2025App.currentTemplate);
@@ -78,7 +79,7 @@ class QM2025TemplateRenderer {
   }
 
   /**
-   * Trả về bản đồ tọa độ ô tô (Grid Map) chuẩn xác 100% theo phôi gốc 1024 x 550
+   * Trả về bản đồ tọa độ ô tô (Grid Map) chuẩn xác 100% theo hệ tọa độ OMR 1024 x 550
    */
   generateGroundTruthGrid(type = 'TOAN') {
     const W = QM2025_CONFIG.WIDTH;
@@ -138,9 +139,8 @@ class QM2025TemplateRenderer {
     const p1XCols = [310, 330, 350, 369];
 
     if (!isKHTN) {
-      // Toán: 12 câu
       const p1YRowsToan = [
-        262, 281, 300, 319, 338, 357, 
+        262, 281, 300, 319, 338, 357,
         376, 395, 414, 433, 452, 471
       ];
       for (let q = 1; q <= 12; q++) {
@@ -154,8 +154,6 @@ class QM2025TemplateRenderer {
         gridMap.part1.push({ question: q, bubbles });
       }
     } else {
-      // KHTN: 18 câu chia làm 2 khối
-      // Khối 1: Câu 1 đến 9
       const p1YRows1 = [89, 108, 127, 146, 165, 184, 203, 222, 241];
       for (let q = 1; q <= 9; q++) {
         const y = p1YRows1[q - 1];
@@ -167,7 +165,6 @@ class QM2025TemplateRenderer {
         }));
         gridMap.part1.push({ question: q, bubbles });
       }
-      // Khối 2: Câu 10 đến 18
       const p1YRows2 = [319, 338, 357, 376, 395, 414, 433, 452, 471];
       for (let q = 10; q <= 18; q++) {
         const y = p1YRows2[q - 10];
@@ -223,15 +220,11 @@ class QM2025TemplateRenderer {
         const digitX = qBaseX + d * p3DigitStep;
         const bubbles = [];
 
-        // Hàng 0: Dấu '-' (chỉ ở cột 0)
         if (d === 0) {
           bubbles.push({ char: '-', x: digitX, y: p3YRows[0], radius: radius });
         }
-
-        // Hàng 1: Dấu ','
         bubbles.push({ char: ',', x: digitX, y: p3YRows[1], radius: radius });
 
-        // Hàng 2 đến 11: Số 0 đến 9
         for (let n = 0; n <= 9; n++) {
           bubbles.push({ char: n.toString(), x: digitX, y: p3YRows[n + 2], radius: radius });
         }
@@ -246,50 +239,52 @@ class QM2025TemplateRenderer {
   }
 
   /**
-   * Vẽ phiếu thi hoàn chỉnh lên Canvas
+   * Vẽ phiếu thi hoàn chỉnh ở độ phân giải chuẩn in 300 DPI (3072 x 1650) lên Canvas
    */
   renderToCanvas(canvas, type = 'TOAN', customInfo = {}) {
-    const W = QM2025_CONFIG.WIDTH;
-    const H = QM2025_CONFIG.HEIGHT;
-    canvas.width = W;
-    canvas.height = H;
+    const PW = QM2025_CONFIG.PRINT_WIDTH;
+    const PH = QM2025_CONFIG.PRINT_HEIGHT;
+    canvas.width = PW;
+    canvas.height = PH;
     const ctx = canvas.getContext('2d');
 
     const templateImg = this.images[type];
-    if (templateImg && templateImg.complete) {
-      // Vẽ phôi ảnh gốc chính thức sắc nét
-      ctx.drawImage(templateImg, 0, 0, W, H);
+    if (templateImg && templateImg.complete && templateImg.naturalWidth > 0) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(templateImg, 0, 0, PW, PH);
     } else {
-      // Fallback nền trắng và vẽ tạm nếu ảnh đang tải
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, PW, PH);
       ctx.fillStyle = '#0054a6';
-      ctx.font = 'bold 16px "Be Vietnam Pro", sans-serif';
+      ctx.font = 'bold 42px "Be Vietnam Pro", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Đang tải phôi phiếu thi chuẩn QM 2025...', W / 2, H / 2);
+      ctx.fillText('Đang tải phôi phiếu thi chuẩn QM 2025 (300 DPI)...', PW / 2, PH / 2);
     }
 
-    // Điền thêm thông tin lớp, môn nếu người dùng có cấu hình
+    const isKHTN = (type === 'KHTN');
     if (customInfo.className) {
-      ctx.font = 'bold 13px "Be Vietnam Pro", sans-serif';
+      ctx.font = 'bold 38px "Times New Roman", "Be Vietnam Pro", serif';
       ctx.fillStyle = '#000000';
-      ctx.fillText(customInfo.className, 130, 115);
+      ctx.textAlign = 'left';
+      ctx.fillText(customInfo.className, 310, isKHTN ? 442 : 389);
     }
     if (customInfo.subjectName) {
-      ctx.font = 'bold 13px "Be Vietnam Pro", sans-serif';
+      ctx.font = 'bold 38px "Times New Roman", "Be Vietnam Pro", serif';
       ctx.fillStyle = '#000000';
-      ctx.fillText(customInfo.subjectName, 130, 150);
+      ctx.textAlign = 'left';
+      ctx.fillText(customInfo.subjectName, 320, isKHTN ? 572 : 495);
     }
 
     return this.generateGroundTruthGrid(type);
   }
 
   /**
-   * Xuất file in PDF chất lượng cao (A4 chứa 2 phiếu hoặc A5 đơn)
+   * Xuất file in PDF chất lượng cao 300 DPI (A4 chứa 2 phiếu hoặc A5 đơn)
    */
   async exportPDF(type = 'TOAN', paperSize = 'A4', customInfo = {}) {
     if (!window.jspdf || !window.jspdf.jsPDF) {
-      alert('Thư viện jsPDF chưa sẵn sàng.');
+      alert('Thư viện jsPDF chưa sẵn sàng. Vui lòng kiểm tra kết nối mạng lần đầu tải trang.');
       return;
     }
     const { jsPDF } = window.jspdf;
@@ -299,37 +294,43 @@ class QM2025TemplateRenderer {
     const imgData = tempCanvas.toDataURL('image/png', 1.0);
 
     let doc;
+    let fileName;
     if (paperSize === 'A4') {
-      doc = new jsPDF({ orientation: 'portrait', format: 'a4', unit: 'mm' });
+      doc = new jsPDF({ orientation: 'portrait', format: 'a4', unit: 'mm', compress: true });
       const pW = 196;
-      const pH = 105;
+      const pH = 105.2;
       const marginX = (210 - pW) / 2;
       const marginY1 = 15;
       const marginY2 = 160;
 
-      // Phiếu 1 (nửa trên)
-      doc.addImage(imgData, 'PNG', marginX, marginY1, pW, pH);
+      doc.addImage(imgData, 'PNG', marginX, marginY1, pW, pH, undefined, 'FAST');
 
-      // Đường cắt nét đứt
       doc.setLineDashPattern([2, 2], 0);
       doc.setDrawColor(150, 150, 150);
       doc.line(10, 148.5, 200, 148.5);
       doc.setFontSize(8);
       doc.setTextColor(120, 120, 120);
-      doc.text('✂ Cắt theo đường nét đứt để chia thành 2 phiếu A5 (ĐH Sư phạm TP.HCM)', 105, 147, { align: 'center' });
+      doc.text('--- Cat theo duong net dut de chia thanh 2 phieu A5 (DH Su pham TP.HCM) ---', 105, 147, { align: 'center' });
 
-      // Phiếu 2 (nửa dưới)
-      doc.addImage(imgData, 'PNG', marginX, marginY2, pW, pH);
-      doc.save(`Phieu_Thi_QM2025_${type}_A4_2Phieu_HCMUE.pdf`);
+      doc.addImage(imgData, 'PNG', marginX, marginY2, pW, pH, undefined, 'FAST');
+      fileName = `Phieu_Thi_QM2025_${type}_A4_2Phieu_HCMUE.pdf`;
     } else {
-      doc = new jsPDF({ orientation: 'landscape', format: 'a5', unit: 'mm' });
+      doc = new jsPDF({ orientation: 'landscape', format: 'a5', unit: 'mm', compress: true });
       const pW = 196;
-      const pH = 105;
+      const pH = 105.2;
       const marginX = (210 - pW) / 2;
       const marginY = (148 - pH) / 2;
 
-      doc.addImage(imgData, 'PNG', marginX, marginY, pW, pH);
-      doc.save(`Phieu_Thi_QM2025_${type}_A5_HCMUE.pdf`);
+      doc.addImage(imgData, 'PNG', marginX, marginY, pW, pH, undefined, 'FAST');
+      fileName = `Phieu_Thi_QM2025_${type}_A5_HCMUE.pdf`;
+    }
+
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+      const dataUri = doc.output('datauristring');
+      const base64 = dataUri.split(',')[1];
+      window.AndroidBridge.saveBase64File(base64, fileName, 'application/pdf');
+    } else {
+      doc.save(fileName);
     }
   }
 }

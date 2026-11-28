@@ -67,9 +67,8 @@ class QM2025OMREngine {
       warpedCtx.drawImage(sourceMedia, 0, 0, this.targetWidth, this.targetHeight);
     }
 
-    // 2. Lấy Grid Coordinates chuẩn từ Template Renderer
-    const tempCanvas = document.createElement('canvas');
-    const gridMap = window.qm2025Renderer.renderToCanvas(tempCanvas, this.templateType);
+    // 2. Lấy Grid Coordinates chuẩn (1024 x 550) trực tiếp từ Template Renderer
+    const gridMap = window.qm2025Renderer.generateGroundTruthGrid(this.templateType);
 
     // 3. Phân tích Pixel của ảnh đã nắn
     const imgData = warpedCtx.getImageData(0, 0, this.targetWidth, this.targetHeight);

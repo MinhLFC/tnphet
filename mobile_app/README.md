@@ -1,62 +1,29 @@
-# HƯỚNG DẪN CÀI ĐẶT & SỬ DỤNG APP CHẤM THI QM 2025 (HCMUE)
+# HƯỚNG DẪN CÀI ĐẶT & SỬ DỤNG APP CHẤM THI QM 2025 (HCMUE - v2.0)
 **Trường Đại học Sư phạm TP. Hồ Chí Minh**
 
 ---
 
-## 🌟 1. Cách dùng nhanh nhất trên Điện Thoại (Không cần cài APK qua máy tính)
+## ⚡ Cách 1: Cài Đặt Trực Tiếp 1 Chạm (PWA - Khuyên dùng cho cả Samsung, Android & iPhone)
 
-Hệ thống đã được tích hợp công nghệ **PWA (Progressive Web App)** chuẩn di động:
+> **Lưu ý quan trọng**: Nếu bạn nhận đường link qua **Zalo** hoặc **Messenger**, hãy bấm dấu `⋯` góc trên phải → chọn **"Mở bằng trình duyệt" (Chrome trên Android/Samsung, hoặc Safari trên iPhone)** trước khi cài.
 
-1. **Trên điện thoại Android (dùng Google Chrome)**:
-   - Truy cập vào đường link website hoặc mở trang `chamthi.html`.
-   - Bấm vào biểu tượng menu **3 dấu chấm** ở góc trên bên phải trình duyệt.
-   - Chọn **"Cài đặt ứng dụng"** hoặc **"Thêm vào Màn hình chính"** (Add to Home screen).
-   - Ngay lập tức, một biểu tượng ứng dụng **"Chấm Thi QM2025"** với Logo ĐH Sư phạm TP.HCM sẽ xuất hiện trên màn hình chính của điện thoại.
-   - Mở app lên: Ứng dụng sẽ chạy ở chế độ **Toàn màn hình (Full Screen)** như một ứng dụng native, tự động cấp quyền mở camera và hoạt động **Offline 100%** không cần mạng!
+1. **Trên Samsung / Android (Chrome, Samsung Internet)**:
+   - Mở trang `/chamthi` → vào tab **"📲 Tải App Điện Thoại"**.
+   - Bấm nút **"⚡ Cài App Trực Tiếp 1 Chạm"** → xác nhận **Cài đặt**.
+   - Icon **Chấm Thi QM2025** xuất hiện ngay trên màn hình chính, chạy toàn màn hình và không bị cảnh báo bảo mật Play Protect.
 
-2. **Trên iPhone / iPad (dùng Safari)**:
-   - Mở Safari và truy cập vào trang `chamthi.html`.
-   - Bấm nút **Chia sẻ** (biểu tượng hình vuông có mũi tên hướng lên).
-   - Chọn **"Thêm vào MH chính"** (Add to Home Screen).
+2. **Trên iPhone / iPad (Safari)**:
+   - Mở đường link trên trình duyệt **Safari**.
+   - Bấm nút **Chia sẻ (Share)** (biểu tượng ô vuông có mũi tên lên ở thanh dưới cùng).
+   - Chọn **"Thêm vào MH chính"** (*Add to Home Screen*) → bấm **Thêm**.
 
 ---
 
-## 📱 2. Cách Build File APK Cài Đặt (Dành cho Lập Trình Viên Flutter)
+## 📦 Cách 2: Cài Đặt File `.APK` Offline Độc Lập (Dành cho Android / Samsung)
 
-Nếu bạn muốn tạo file cài đặt `.apk` cho Android:
+Dự án đi kèm bộ mã nguồn Native Android chuẩn tại `mobile_app/android_native/` và quy trình **GitHub Actions** (`.github/workflows/build-apk.yml`) tự động đóng gói toàn bộ mã nguồn + thư viện OpenCV/Excel/PDF vào bên trong file `.apk` đã ký số V1+V2:
 
-```bash
-# 1. Di chuyển vào thư mục mobile_app
-cd mobile_app
-
-# 2. Tải các thư viện phụ thuộc
-flutter pub get
-
-# 3. Tạo file APK Release
-flutter build apk --release
-
-# File APK hoàn chỉnh sẽ nằm tại:
-# build/app/outputs/flutter-apk/app-release.apk
-```
-
-Sau đó sao chép file `app-release.apk` vào điện thoại Android và mở lên để cài đặt.
-
----
-
-## 💻 3. Cách Sử Dụng Trên Máy Tính (PC / Laptop)
-
-1. Mở file `chamthi.html` trực tiếp bằng bất kỳ trình duyệt nào (Google Chrome, Microsoft Edge, Cốc Cốc, Firefox).
-2. **In phiếu thi**:
-   - Chọn Tab **"🖨️ In & Xuất Phiếu Thi"**.
-   - Bấm **"Tải PDF Khổ A4 (2 phiếu/trang)"** hoặc **"Tải PDF Khổ A5"** để in ra giấy cho học sinh làm bài.
-   - Phiếu in sắc nét vector, chuẩn 4 góc định vị và có sẵn **Logo Trường ĐH Sư phạm TP.HCM**.
-3. **Cài đặt đáp án**:
-   - Chọn Tab **"📝 Thiết Lập Đáp Án"**.
-   - Click chọn nhanh đáp án cho các mã đề (101, 102, 103, 104,...) hoặc đưa phiếu đáp án mẫu vào camera quét 1 giây để app tự điền.
-4. **Chấm bài hàng loạt**:
-   - Chọn Tab **"📷 Quét Chấm Bài"**.
-   - Tại mục **"Chấm Hàng Loạt Từ Tệp"**, bấm chọn toàn bộ các ảnh chụp bài thi từ điện thoại gửi qua hoặc file scan từ máy photocopy.
-   - App sẽ tự động chạy chấm từng bài với thanh tiến trình trực quan.
-5. **Xem phổ điểm & Xuất Excel**:
-   - Chọn Tab **"📊 Phổ Điểm & Thống Kê"** để xem biểu đồ phân bố điểm, điểm trung bình, trung vị, độ lệch chuẩn và phân tích câu hỏi dễ/khó/bẫy.
-   - Chọn Tab **"📋 Danh Sách Bài Chấm"** -> Bấm **"📊 Xuất File Excel (.xlsx)"** để tải về bảng điểm chuyên nghiệp nhiều sheet.
+- **Link tải trực tiếp bản mới nhất**:
+  `https://github.com/MinhLFC/tnphet/releases/latest/download/qm2025-chamthi-hcmue.apk`
+- Chạy **Offline 100%** ngay cả khi điện thoại tắt hoàn toàn Wifi/4G.
+- Hỗ trợ trực tiếp Camera OMR, chọn nhiều ảnh chấm hàng loạt và xuất/chia sẻ file Excel `.xlsx` / PDF `.pdf` sang Zalo, Google Drive.

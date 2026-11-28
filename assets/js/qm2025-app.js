@@ -5,6 +5,17 @@
  * Quản lý đáp án, Biểu đồ phổ điểm Chart.js và Xuất file Excel SheetJS đa sheet.
  */
 
+// Bắt sự kiện cài đặt PWA sớm ngay khi trình duyệt khởi chạy
+window.__deferredPwaPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__deferredPwaPrompt = e;
+  const btn = document.getElementById('pwaInstallBtn');
+  if (btn) {
+    btn.innerText = '⚡ Cài App Ngay Lên Máy (1 Chạm)';
+  }
+});
+
 class QM2025App {
   constructor() {
     this.currentTemplate = 'TOAN'; // 'TOAN' hoặc 'KHTN'
@@ -26,6 +37,7 @@ class QM2025App {
     document.addEventListener('DOMContentLoaded', () => {
       this.initUI();
       this.initEvents();
+      this.initMobileInstallAndQR();
       this.renderAnswerKeyEditor();
       this.renderResultsTable();
       this.updateStatisticsDashboard();
@@ -138,18 +150,33 @@ class QM2025App {
       batchFileInput.addEventListener('change', (e) => this.handleBatchFiles(e.target.files));
     }
 
-    // 5. Nút in và xuất PDF phiếu thi
+    // 5. Nút in và xuất PDF phiếu thi (hỗ trợ in sẵn Lớp / Môn)
+    const getCustomPrintInfo = () => ({
+      className: document.getElementById('printClassInput')?.value.trim() || '',
+      subjectName: document.getElementById('printSubjectInput')?.value.trim() || ''
+    });
+
+    const refreshPrintPreview = () => {
+      const previewCanvas = document.getElementById('sheetPreviewCanvas');
+      if (previewCanvas && window.qm2025Renderer) {
+        window.qm2025Renderer.renderToCanvas(previewCanvas, this.currentTemplate, getCustomPrintInfo());
+      }
+    };
+
+    document.getElementById('printClassInput')?.addEventListener('input', refreshPrintPreview);
+    document.getElementById('printSubjectInput')?.addEventListener('input', refreshPrintPreview);
+
     const printA4Btn = document.getElementById('printA4Btn');
     if (printA4Btn) {
       printA4Btn.addEventListener('click', () => {
-        window.qm2025Renderer.exportPDF(this.currentTemplate, 'A4');
+        window.qm2025Renderer.exportPDF(this.currentTemplate, 'A4', getCustomPrintInfo());
       });
     }
 
     const printA5Btn = document.getElementById('printA5Btn');
     if (printA5Btn) {
       printA5Btn.addEventListener('click', () => {
-        window.qm2025Renderer.exportPDF(this.currentTemplate, 'A5');
+        window.qm2025Renderer.exportPDF(this.currentTemplate, 'A5', getCustomPrintInfo());
       });
     }
 
@@ -949,10 +976,157 @@ class QM2025App {
     const ws3 = window.XLSX.utils.aoa_to_sheet(sheet3Data);
     window.XLSX.utils.book_append_sheet(wb, ws3, 'Pho_Diem_Thong_Ke');
 
-    // Lưu tệp Excel
+    // 4. Sheet 4: Phân Tích Câu Hỏi (Phần I)
+    const sheet4Data = [
+      ['MA TRẬN PHÂN TÍCH CÂU HỎI & ĐỘ KHÓ (PHẦN I)'],
+      ['Câu', 'Chọn A', 'Chọn B', 'Chọn C', 'Chọn D', 'Tỷ lệ đúng (%)', 'Đánh giá độ khó']
+    ];
+    for (let q = 1; q <= p1Count; q++) {
+      let correct = 0, cA = 0, cB = 0, cC = 0, cD = 0;
+      this.examResults.forEach(r => {
+        const d = r.scoreDetails?.part1Details?.[q];
+        if (d) {
+          if (d.isCorrect) correct++;
+          if (d.student === 'A') cA++;
+          if (d.student === 'B') cB++;
+          if (d.student === 'C') cC++;
+          if (d.student === 'D') cD++;
+        }
+      });
+      const rate = total > 0 ? ((correct / total) * 100) : 0;
+      const diffLabel = rate < 40 ? 'Khó / Bẫy' : (rate < 70 ? 'Vừa phải' : 'Dễ');
+      sheet4Data.push([`Câu ${q}`, cA, cB, cC, cD, Number(rate.toFixed(1)), diffLabel]);
+    }
+    const ws4 = window.XLSX.utils.aoa_to_sheet(sheet4Data);
+    window.XLSX.utils.book_append_sheet(wb, ws4, 'Phan_Tich_Cau_Hoi');
+
+    // Lưu tệp Excel (Hỗ trợ cả Web/PWA và Android Native APK)
     const dateStr = new Date().toISOString().slice(0, 10);
-    window.XLSX.writeFile(wb, `Bang_Diem_QM2025_HCMUE_${dateStr}.xlsx`);
+    const fileName = `Bang_Diem_QM2025_HCMUE_${dateStr}.xlsx`;
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+      const b64 = window.XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      window.AndroidBridge.saveBase64File(
+        b64,
+        fileName,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+    } else {
+      window.XLSX.writeFile(wb, fileName);
+    }
     this.showToast('Đã xuất file Excel thành công!', 'success');
+  }
+
+  // =========================================================================
+  // HỖ TRỢ CÀI ĐẶT APP ĐIỆN THOẠI (PWA 1 CHẠM + APK GITHUB + MÃ QR ĐỘNG)
+  // =========================================================================
+  initMobileInstallAndQR() {
+    const ua = navigator.userAgent || '';
+    const isInAppBrowser = /Zalo|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                         window.navigator.standalone === true ||
+                         Boolean(window.AndroidBridge);
+
+    // Hiển thị cảnh báo nếu mở trong Zalo / Messenger
+    const inAppWarn = document.getElementById('inAppBrowserWarning');
+    if (inAppWarn && isInAppBrowser) {
+      inAppWarn.style.display = 'block';
+    }
+
+    // Hiển thị badge nếu đã cài thành công dưới dạng App
+    const installedBadge = document.getElementById('installedAppBadge');
+    if (installedBadge && isStandalone) {
+      installedBadge.style.display = 'inline-flex';
+    }
+
+    // Xác định URL thực tế để tạo Mã QR động
+    let shareUrl = window.location.href.split('?')[0].split('#')[0];
+    if (window.location.protocol === 'file:' || shareUrl.includes('androidplatform.net')) {
+      shareUrl = 'https://tnphet.vercel.app/chamthi';
+    }
+
+    const urlDisplay = document.getElementById('liveAppUrlDisplay');
+    if (urlDisplay) {
+      urlDisplay.innerText = shareUrl;
+    }
+
+    // Tạo Mã QR động theo đúng tên miền hiện tại
+    const qrContainer = document.getElementById('dynamicQrContainer');
+    if (qrContainer && window.QRCode) {
+      qrContainer.innerHTML = '';
+      new window.QRCode(qrContainer, {
+        text: shareUrl,
+        width: 152,
+        height: 152,
+        colorDark: '#0054a6',
+        colorLight: '#ffffff',
+        correctLevel: window.QRCode.CorrectLevel.M
+      });
+    }
+
+    // Các nút Sao chép đường link
+    document.querySelectorAll('.copy-app-link-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          this.showToast('Đã sao chép đường link! Hãy dán vào Chrome hoặc Safari.', 'success');
+        } catch (e) {
+          prompt('Sao chép đường link ứng dụng:', shareUrl);
+        }
+      });
+    });
+
+    // Nút Cài App 1 Chạm (PWA)
+    const pwaBtn = document.getElementById('pwaInstallBtn');
+    if (pwaBtn) {
+      pwaBtn.addEventListener('click', async () => {
+        if (isStandalone) {
+          this.showToast('Ứng dụng đã được cài đặt trên thiết bị của bạn!', 'success');
+          return;
+        }
+        if (window.__deferredPwaPrompt) {
+          window.__deferredPwaPrompt.prompt();
+          const choice = await window.__deferredPwaPrompt.userChoice;
+          if (choice.outcome === 'accepted') {
+            this.showToast('Đang cài đặt Chấm Thi QM2025 lên màn hình chính!', 'success');
+            window.__deferredPwaPrompt = null;
+          }
+        } else if (/iPhone|iPad|iPod/i.test(ua)) {
+          alert('Trên iPhone/iPad:\n1. Mở trang bằng Safari\n2. Bấm nút Chia sẻ (ô vuông có mũi tên lên ở dưới màn hình)\n3. Chọn "Thêm vào MH chính" (Add to Home Screen).');
+        } else {
+          alert(
+            'Hướng dẫn cài nhanh trong 3 giây trên Samsung / Android:\n\n' +
+            '• Trên Google Chrome: Bấm dấu ⋮ (3 chấm góc trên phải) → chọn "Cài đặt ứng dụng" hoặc "Thêm vào Màn hình chính".\n' +
+            '• Trên Samsung Internet: Bấm biểu tượng ☰ (3 gạch dưới phải) → chọn "Thêm trang vào" → "Màn hình chờ".'
+          );
+        }
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      this.showToast('Cài đặt ứng dụng thành công! Bạn có thể mở từ màn hình chính.', 'success');
+      if (installedBadge) installedBadge.style.display = 'inline-flex';
+    });
+
+    // Kiểm tra bản phát hành APK thật trên GitHub Releases
+    const apkStatus = document.getElementById('apkStatusText');
+    const apkBtn = document.getElementById('apkDownloadBtn');
+    if (apkStatus && apkBtn) {
+      fetch('https://api.github.com/repos/MinhLFC/tnphet/releases/latest')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          const asset = data?.assets?.find(a => a.name.endsWith('.apk'));
+          if (asset) {
+            const sizeMb = (asset.size / (1024 * 1024)).toFixed(1);
+            apkBtn.href = asset.browser_download_url;
+            apkStatus.innerHTML = `<span class="text-emerald-700 font-semibold">✓ Bản chính thức (${sizeMb} MB) — Sẵn sàng tải về</span>`;
+          } else {
+            apkStatus.innerHTML = 'Đang tự động biên dịch file APK trên GitHub (~2 phút) — Khuyên dùng Cách 1 ở trên để cài ngay!';
+          }
+        })
+        .catch(() => {
+          apkStatus.innerHTML = 'Gói APK chính thức từ GitHub Releases (Android 7.0+)';
+        });
+    }
   }
 
   // --- Toast thông báo ---

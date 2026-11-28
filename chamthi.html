@@ -7,7 +7,8 @@
   <meta name="description" content="Phần mềm chấm thi trắc nghiệm theo định dạng mới chuẩn Bộ GD&ĐT QM 2025, offline không giới hạn lượt chấm, xuất phổ điểm và file Excel. Trường Đại học Sư phạm TP. Hồ Chí Minh.">
   
   <!-- Favicon & PWA Manifest -->
-  <link rel="icon" type="image/png" href="assets/images/logo-hcmue.png">
+  <link rel="icon" type="image/png" href="assets/images/pwa-icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/images/pwa-icon-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0054a6">
   <meta name="mobile-web-app-capable" content="yes">
@@ -36,10 +37,11 @@
     }
   </script>
 
-  <!-- External Libraries for OMR, Excel, Charts & PDF -->
+  <!-- External Libraries for OMR, Excel, Charts, QR & PDF -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script async src="https://docs.opencv.org/4.8.0/opencv.js"></script>
 
   <!-- Stylesheets -->
@@ -338,18 +340,30 @@
   <!-- ========================================================================= -->
   <section id="tab-print" class="app-tab-content">
     <div class="card p-6 space-y-4">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
         <div>
-          <h2 class="text-base font-bold text-slate-800">Phiếu Trả Lời Trắc Nghiệm Chuẩn QM 2025 (HCMUE)</h2>
-          <p class="text-xs text-slate-500">Mẫu in sắc nét vector có sẵn logo Trường ĐH Sư phạm TP.HCM và 4 dấu góc định vị chuẩn xác.</p>
+          <h2 class="text-base font-bold text-slate-800">Phiếu Trả Lời Trắc Nghiệm Chuẩn QM 2025 (HCMUE - 300 DPI)</h2>
+          <p class="text-xs text-slate-500">Phôi chuẩn in 300 DPI sắc nét tuyệt đối, tích hợp Logo Trường ĐH Sư phạm TP.HCM gọn trong khung viền và 4 góc định vị chuẩn OMR.</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button id="printA4Btn" class="btn btn-primary text-xs">
             📄 Tải PDF Khổ A4 (2 phiếu/trang)
           </button>
           <button id="printA5Btn" class="btn btn-outline-primary text-xs">
             📄 Tải PDF Khổ A5 (1 phiếu)
           </button>
+        </div>
+      </div>
+
+      <!-- Tùy chọn in sẵn Lớp / Môn lên phiếu -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div class="flex items-center gap-2">
+          <label for="printClassInput" class="text-xs font-bold text-slate-600 w-24">In sẵn Lớp:</label>
+          <input id="printClassInput" type="text" placeholder="Để trống nếu học sinh tự ghi (VD: 12A1)" class="flex-1 border rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="printSubjectInput" class="text-xs font-bold text-slate-600 w-24">In sẵn Môn:</label>
+          <input id="printSubjectInput" type="text" placeholder="Để trống nếu học sinh tự ghi (VD: Toán học)" class="flex-1 border rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary">
         </div>
       </div>
 
@@ -365,92 +379,140 @@
   <!-- ========================================================================= -->
   <section id="tab-download" class="app-tab-content">
     <div class="card p-6 space-y-6">
-      <div class="border-b pb-4">
-        <h2 class="text-xl font-extrabold text-primary flex items-center gap-2">
-          📲 Tải Ứng Dụng Chấm Thi QM 2025 Cho Điện Thoại
-        </h2>
-        <p class="text-xs text-slate-500 mt-1">
-          Hỗ trợ đầy đủ điện thoại Android (Samsung, Xiaomi, Oppo, Vivo...), iPhone (iOS) và máy tính bảng.
-        </p>
+      <div class="border-b pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-extrabold text-primary flex items-center gap-2">
+            📲 Tải & Cài Đặt Ứng Dụng Chấm Thi QM 2025 Cho Điện Thoại
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Tương thích 100% với Samsung, Android (Xiaomi, Oppo, Vivo...), iPhone / iPad (iOS) — không giới hạn lượt chấm, hoạt động Offline.
+          </p>
+        </div>
+        <span id="installedAppBadge" style="display:none;" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          ✓ Đang chạy ở chế độ Ứng dụng Độc lập
+        </span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Cột 1: Android & Samsung (APK) -->
-        <div class="border-2 border-emerald-500 rounded-2xl p-5 bg-emerald-50/40 flex flex-col justify-between">
+      <!-- Cảnh báo tự động nếu người dùng mở link từ bên trong Zalo / Messenger -->
+      <div id="inAppBrowserWarning" style="display: none;" class="p-4 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-900 space-y-2">
+        <div class="font-bold text-sm flex items-center gap-2">
+          ⚠️ Bạn đang mở trang này bên trong trình duyệt phụ của Zalo / Facebook!
+        </div>
+        <p class="text-xs leading-relaxed">
+          Trình duyệt bên trong Zalo/Messenger chặn tải file APK và chặn cài ứng dụng lên màn hình chính.
+          Bạn hãy bấm dấu <strong>⋯ (3 chấm góc trên bên phải)</strong> → chọn <strong>"Mở bằng trình duyệt" (Chrome hoặc Safari)</strong>, hoặc sao chép đường link bên dưới dán vào Chrome/Safari:
+        </p>
+        <button type="button" class="copy-app-link-btn btn btn-primary text-xs py-1.5 px-3">
+          📋 Sao chép đường link ứng dụng
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Cột 1: Android & Samsung (PWA 1 chạm + APK Offline thật) -->
+        <div class="border-2 border-emerald-500 rounded-2xl p-5 bg-emerald-50/40 flex flex-col justify-between space-y-4">
           <div>
-            <div class="flex items-center gap-2 mb-3">
+            <div class="flex items-center gap-2.5 mb-3">
               <span class="text-3xl">🤖</span>
               <div>
-                <h3 class="font-bold text-slate-800 text-sm">Điện Thoại Android & Samsung</h3>
-                <span class="text-[11px] text-emerald-700 font-semibold bg-emerald-100 px-2 py-0.5 rounded-full">Cài đặt trực tiếp (.APK)</span>
+                <h3 class="font-bold text-slate-800 text-sm">Điện Thoại Samsung & Android</h3>
+                <span class="text-[11px] text-emerald-700 font-semibold bg-emerald-100 px-2 py-0.5 rounded-full">Hỗ trợ 2 cách cài đặt</span>
               </div>
             </div>
-            <p class="text-xs text-slate-600 mb-4">
-              Tải file cài đặt APK chính thức để cài trực tiếp vào máy. Không giới hạn số lần quét, chấm bài nhanh bằng camera sau.
-            </p>
-            <ul class="text-xs space-y-1.5 text-slate-500 mb-4">
-              <li>✓ Tương thích Samsung Galaxy, Xiaomi, Oppo, Vivo...</li>
-              <li>✓ Android 7.0 trở lên</li>
-              <li>✓ Quét offline không cần 4G/Wifi</li>
-            </ul>
-          </div>
 
-          <a href="mobile_app/qm2025-chamthi-hcmue.apk" download="qm2025-chamthi-hcmue.apk" 
-             class="btn btn-success w-full text-center font-bold text-sm shadow-md hover:shadow-lg">
-            ⬇️ Tải File APK Cho Android / Samsung
-          </a>
+            <!-- Cách 1: Cài trực tiếp 1 chạm (Khuyên dùng - không bị chặn Play Protect) -->
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200 mb-3 space-y-2">
+              <div class="text-xs font-bold text-emerald-800">Cách 1 (Khuyên dùng - Nhanh 3 giây):</div>
+              <p class="text-[11px] text-slate-600">
+                Cài đặt trực tiếp lên màn hình điện thoại qua Google Chrome / Samsung Internet, không bị cảnh báo chặn bảo mật:
+              </p>
+              <button type="button" id="pwaInstallBtn" class="btn btn-primary w-full text-center font-bold text-xs shadow-sm">
+                ⚡ Cài App Trực Tiếp 1 Chạm
+              </button>
+            </div>
+
+            <!-- Cách 2: Tải file APK độc lập -->
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="text-xs font-bold text-slate-800">Cách 2 (Tải file .APK cài đặt Offline):</div>
+              <p class="text-[11px] text-slate-600">
+                Gói cài đặt Android `.apk` đã ký số biên dịch tự động trên GitHub, tích hợp sẵn toàn bộ mã nguồn chạy Offline 100%:
+              </p>
+              <a id="apkDownloadBtn"
+                 href="https://github.com/MinhLFC/tnphet/releases/latest/download/qm2025-chamthi-hcmue.apk"
+                 target="_blank" rel="noopener noreferrer"
+                 class="btn btn-success w-full text-center font-bold text-xs shadow-sm">
+                ⬇️ Tải File APK Cho Android / Samsung
+              </a>
+              <div id="apkStatusText" class="text-[11px] text-slate-500 text-center">
+                Đang kiểm tra phiên bản APK mới nhất...
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Cột 2: iPhone / iPad (iOS) -->
-        <div class="border-2 border-blue-500 rounded-2xl p-5 bg-blue-50/40 flex flex-col justify-between">
+        <div class="border-2 border-blue-500 rounded-2xl p-5 bg-blue-50/40 flex flex-col justify-between space-y-4">
           <div>
-            <div class="flex items-center gap-2 mb-3">
+            <div class="flex items-center gap-2.5 mb-3">
               <span class="text-3xl">🍏</span>
               <div>
                 <h3 class="font-bold text-slate-800 text-sm">iPhone & iPad (Apple iOS)</h3>
-                <span class="text-[11px] text-blue-700 font-semibold bg-blue-100 px-2 py-0.5 rounded-full">Cài 1 Chạm (PWA)</span>
+                <span class="text-[11px] text-blue-700 font-semibold bg-blue-100 px-2 py-0.5 rounded-full">Chuẩn Apple Web App</span>
               </div>
             </div>
             <p class="text-xs text-slate-600 mb-3">
-              iOS không cho phép cài file APK ngoài App Store. Hệ thống đã tối ưu công nghệ Web App PWA để cài trực tiếp lên iPhone trong 3 giây:
+              Apple bảo mật không dùng file `.apk`. Trên iPhone/iPad, bạn cài đặt chính thức lên màn hình chính chỉ với 3 thao tác trong <strong>Safari</strong>:
             </p>
-            <div class="bg-white p-3 rounded-xl border border-blue-200 text-xs space-y-2 mb-4 text-slate-700">
+            <div class="bg-white p-3.5 rounded-xl border border-blue-200 text-xs space-y-2.5 text-slate-700">
               <div class="flex items-start gap-2">
-                <span class="font-bold text-primary">1.</span>
-                <span>Mở trang web này trên trình duyệt <strong>Safari</strong> của iPhone.</span>
+                <span class="font-extrabold text-primary bg-blue-100 w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0">1</span>
+                <span>Mở đường link ứng dụng bằng trình duyệt <strong>Safari</strong> trên iPhone.</span>
               </div>
               <div class="flex items-start gap-2">
-                <span class="font-bold text-primary">2.</span>
-                <span>Bấm nút <strong>Chia sẻ (Share)</strong> [biểu tượng ô vuông có mũi tên lên].</span>
+                <span class="font-extrabold text-primary bg-blue-100 w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0">2</span>
+                <span>Chạm nút <strong>Chia sẻ (Share)</strong> <span class="px-1.5 py-0.5 bg-slate-100 border rounded font-mono text-[11px]">⬆️</span> ở thanh dưới cùng màn hình.</span>
               </div>
               <div class="flex items-start gap-2">
-                <span class="font-bold text-primary">3.</span>
-                <span>Cuộn xuống chọn <strong>"Thêm vào MH chính"</strong> (Add to Home Screen).</span>
+                <span class="font-extrabold text-primary bg-blue-100 w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0">3</span>
+                <span>Kéo xuống chọn <strong>"Thêm vào MH chính"</strong> <em>(Add to Home Screen)</em> → bấm <strong>Thêm</strong>.</span>
               </div>
             </div>
           </div>
 
-          <div class="text-center text-xs text-blue-800 font-bold bg-blue-100/60 py-2 rounded-lg">
-            ✓ Icon ứng dụng HCMUE sẽ xuất hiện trên màn hình iPhone
+          <div class="space-y-2">
+            <button type="button" class="copy-app-link-btn btn btn-outline-primary w-full text-xs font-bold bg-white">
+              📋 Sao chép Link để dán vào Safari
+            </button>
+            <div class="text-center text-[11px] text-blue-800 font-semibold">
+              ✓ Mở toàn màn hình, quét Camera mượt & dùng Offline như App Store
+            </div>
           </div>
         </div>
 
-        <!-- Cột 3: Quét Mã QR -->
-        <div class="border-2 border-slate-300 rounded-2xl p-5 bg-white flex flex-col items-center text-center justify-between">
-          <div>
+        <!-- Cột 3: Quét Mã QR Động -->
+        <div class="border-2 border-slate-300 rounded-2xl p-5 bg-white flex flex-col items-center text-center justify-between space-y-3">
+          <div class="w-full flex flex-col items-center">
             <div class="flex items-center justify-center gap-2 mb-2">
-              <span class="text-3xl">📷</span>
-              <h3 class="font-bold text-slate-800 text-sm">Quét Mã QR Để Mở Trên Điện Thoại</h3>
+              <span class="text-2xl">📷</span>
+              <h3 class="font-bold text-slate-800 text-sm">Quét Mã QR Mở Trên Điện Thoại</h3>
             </div>
             <p class="text-xs text-slate-500 mb-3">
-              Mở camera của điện thoại quét mã QR bên dưới để mở ngay ứng dụng:
+              Dùng Camera điện thoại Samsung, Android hoặc iPhone quét mã QR bên dưới để mở đúng trang ứng dụng này:
             </p>
-            <div class="p-2 border rounded-xl inline-block bg-white shadow-sm mb-3">
+            <div id="dynamicQrContainer" class="p-3 border-2 border-primary/20 rounded-xl inline-flex items-center justify-center bg-white shadow-sm min-w-[168px] min-h-[168px]">
               <img src="assets/images/qr-download-app.png" alt="Mã QR tải ứng dụng" class="w-36 h-36 object-contain">
             </div>
+            <div id="liveAppUrlDisplay" class="mt-2.5 px-2.5 py-1 bg-slate-100 rounded text-[11px] font-mono text-slate-600 break-all max-w-full">
+              Đang lấy đường dẫn trực tiếp...
+            </div>
           </div>
-          <div class="text-[11px] text-slate-400">
-            * Áp dụng cho mọi dòng máy Samsung, iPhone, Oppo, Xiaomi...
+
+          <div class="w-full space-y-2">
+            <button type="button" class="copy-app-link-btn btn btn-outline-primary w-full text-xs">
+              🔗 Sao chép đường dẫn gửi qua Zalo
+            </button>
+            <div class="text-[11px] text-slate-400">
+              * Mã QR tự động cập nhật theo đúng tên miền web của bạn
+            </div>
           </div>
         </div>
       </div>
