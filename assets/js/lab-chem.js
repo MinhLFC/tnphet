@@ -236,12 +236,15 @@
     const stats = getExamStats();
     const exams = window.CHEM_ALL_EXAMS_DATA || {};
     const allExams = Object.values(exams);
+    const hk1DcExams = allExams.filter(e => e.group === 'hk1_dc' || (e.code && e.code.startsWith('chem_hk1_')));
     const ch5Exams = allExams.filter(e => e.group === 'ch5' || (e.code && e.code.startsWith('chem_ch5_')));
     const chuyenDeExams = allExams.filter(e => e.group === 'chuyende');
-    const deOnExams = allExams.filter(e => e.group !== 'chuyende' && e.group !== 'ch5' && (!e.code || !e.code.startsWith('chem_ch5_')));
+    const deOnExams = allExams.filter(e => e.group !== 'chuyende' && e.group !== 'ch5' && e.group !== 'hk1_dc' && (!e.code || (!e.code.startsWith('chem_ch5_') && !e.code.startsWith('chem_hk1_'))));
 
     // Đồng bộ category với đề hiện tại
-    if (exam && (exam.group === 'ch5' || exam.code.startsWith('chem_ch5_'))) {
+    if (exam && (exam.group === 'hk1_dc' || (exam.code && exam.code.startsWith('chem_hk1_')))) {
+      state.category = 'hk1_dc';
+    } else if (exam && (exam.group === 'ch5' || (exam.code && exam.code.startsWith('chem_ch5_')))) {
       state.category = 'ch5';
     } else if (exam && exam.group === 'chuyende') {
       state.category = 'chuyende';
@@ -250,7 +253,9 @@
     }
     const curCat = state.category || 'de_on';
     let activeExamList = deOnExams;
-    if (curCat === 'ch5') {
+    if (curCat === 'hk1_dc') {
+      activeExamList = hk1DcExams.length ? hk1DcExams : allExams;
+    } else if (curCat === 'ch5') {
       activeExamList = ch5Exams.length ? ch5Exams : allExams;
     } else if (curCat === 'chuyende') {
       activeExamList = chuyenDeExams.length ? chuyenDeExams : allExams;
@@ -327,6 +332,13 @@
             <div class="math-category-tabs">
               <button
                 type="button"
+                class="math-category-tab-btn ${curCat === 'hk1_dc' ? 'active' : ''}"
+                onclick="window.ChemQuizApp.selectCategory('hk1_dc')"
+              >
+                📘 Đề Cương Ôn Tập Cuối HK1 (5 Chương)
+              </button>
+              <button
+                type="button"
                 class="math-category-tab-btn ${curCat === 'de_on' ? 'active' : ''}"
                 onclick="window.ChemQuizApp.selectCategory('de_on')"
               >
@@ -367,7 +379,7 @@
             </div>
           </div>
 
-          <div class="math-exam-grid-20" style="${(curCat === 'ch5' || curCat === 'chuyende') ? 'display: flex; gap: 10px; flex-wrap: wrap;' : 'grid-template-columns: repeat(7, minmax(0, 1fr));'}">
+          <div class="math-exam-grid-20" style="${(curCat === 'ch5' || curCat === 'chuyende' || curCat === 'hk1_dc') ? 'display: flex; gap: 10px; flex-wrap: wrap;' : 'grid-template-columns: repeat(7, minmax(0, 1fr));'}">
             ${activeExamList.map((ex, i) => {
               const num = i + 1;
               const isAct = state.currentExamId === ex.code;
@@ -376,7 +388,7 @@
                 <button
                   type="button"
                   class="math-exam-num-btn ${isAct ? 'active' : ''} ${hasProg ? 'has-progress' : ''}"
-                  style="${(curCat === 'ch5' || curCat === 'chuyende') ? 'flex: 1 1 200px; min-width: 170px; padding: 10px 18px; font-weight: 700; font-size: 0.92rem; white-space: normal; line-height: 1.35; border-radius: 10px;' : ''}"
+                  style="${(curCat === 'ch5' || curCat === 'chuyende' || curCat === 'hk1_dc') ? 'flex: 1 1 190px; min-width: 165px; padding: 10px 16px; font-weight: 700; font-size: 0.9rem; white-space: normal; line-height: 1.35; border-radius: 10px;' : ''}"
                   onclick="window.ChemQuizApp.selectExam('${ex.code}')"
                   title="Chuyển sang ${ex.title || ex.shortTitle}"
                 >
@@ -472,6 +484,13 @@
       return { key: 'de_p3', code: 'Phần 3', title: 'Phần 3: Trả lời ngắn (Câu 23 - 28)' };
     }
     
+    // Đề cương Ôn tập Cuối HK1 (5 Chương)
+    if (exam.group === 'hk1_dc' || (exam.code && exam.code.startsWith('chem_hk1_'))) {
+      if (q.part === 1) return { key: 'hk1_p1', code: 'Phần I', title: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn' };
+      if (q.part === 2) return { key: 'hk1_p2', code: 'Phần II', title: 'Phần II: Trắc nghiệm Đúng / Sai' };
+      return { key: 'hk1_p3', code: 'Phần III', title: 'Phần III: Trắc nghiệm Trả lời ngắn' };
+    }
+
     return {
       key: `p_${q.part}`,
       code: `Phần ${q.part}`,
@@ -1154,7 +1173,9 @@ function renderSlideView(filtered) {
 
     selectCategory: function (cat) {
       state.category = cat;
-      if (cat === 'ch5') {
+      if (cat === 'hk1_dc') {
+        state.currentExamId = 'chem_hk1_ch1';
+      } else if (cat === 'ch5') {
         state.currentExamId = 'chem_ch5_cd1';
       } else if (cat === 'chuyende') {
         state.currentExamId = 'hoa_chuyende_amino_acid';
@@ -1190,7 +1211,9 @@ function renderSlideView(filtered) {
     selectExam: function (examCode) {
       state.currentExamId = examCode;
       const exam = window.CHEM_ALL_EXAMS_DATA && window.CHEM_ALL_EXAMS_DATA[examCode];
-      if (exam && (exam.group === 'ch5' || examCode.startsWith('chem_ch5_'))) {
+      if (exam && (exam.group === 'hk1_dc' || examCode.startsWith('chem_hk1_'))) {
+        state.category = 'hk1_dc';
+      } else if (exam && (exam.group === 'ch5' || examCode.startsWith('chem_ch5_'))) {
         state.category = 'ch5';
       } else if (exam && exam.group === 'chuyende') {
         state.category = 'chuyende';

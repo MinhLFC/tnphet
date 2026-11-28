@@ -416,20 +416,23 @@
 
     let curCat = state.category;
     if (!curCat) {
-      if (state.currentExamId.startsWith('ly_charles_')) curCat = 'charles';
+      if (state.currentExamId.startsWith('ly_dangtich_')) curCat = 'dangtich';
+      else if (state.currentExamId.startsWith('ly_charles_')) curCat = 'charles';
       else if (state.currentExamId.startsWith('ly_boyle_')) curCat = 'boyle';
       else if (state.currentExamId.startsWith('ly_cd2_')) curCat = 'dhpt';
       else curCat = 'nhiet';
     }
     state.category = curCat;
 
+    const dangtichExams = allExams.filter(e => e.group === 'dangtich' || e.code.startsWith('ly_dangtich_'));
     const charlesExams = allExams.filter(e => e.group === 'charles' || e.code.startsWith('ly_charles_'));
     const boyleExams = allExams.filter(e => e.group === 'boyle' || e.code.startsWith('ly_boyle_'));
     const dhptExams = allExams.filter(e => e.group === 'dhpt' || (e.code.startsWith('ly_cd2_') && !e.code.startsWith('ly_boyle_')));
-    const nhietExams = allExams.filter(e => e.group !== 'charles' && e.group !== 'boyle' && e.group !== 'dhpt' && !e.code.startsWith('ly_charles_') && !e.code.startsWith('ly_boyle_') && !e.code.startsWith('ly_cd2_'));
+    const nhietExams = allExams.filter(e => e.group !== 'dangtich' && e.group !== 'charles' && e.group !== 'boyle' && e.group !== 'dhpt' && !e.code.startsWith('ly_dangtich_') && !e.code.startsWith('ly_charles_') && !e.code.startsWith('ly_boyle_') && !e.code.startsWith('ly_cd2_'));
 
     let activeExamList = boyleExams;
-    if (curCat === 'charles') activeExamList = charlesExams.length ? charlesExams : allExams;
+    if (curCat === 'dangtich') activeExamList = dangtichExams.length ? dangtichExams : allExams;
+    else if (curCat === 'charles') activeExamList = charlesExams.length ? charlesExams : allExams;
     else if (curCat === 'dhpt') activeExamList = dhptExams.length ? dhptExams : allExams;
     else if (curCat === 'nhiet') activeExamList = nhietExams.length ? nhietExams : allExams;
 
@@ -501,6 +504,13 @@
         <div class="math-exam-selector-bar selector-40-exams">
           <div class="math-exam-top-row">
             <div class="math-category-tabs">
+              <button
+                type="button"
+                class="math-category-tab-btn ${curCat === 'dangtich' ? 'active' : ''}"
+                onclick="window.PhysQuizApp.selectCategory('dangtich')"
+              >
+                🌡️ CĐ4: Quá Trình Đẳng Tích (95 câu)
+              </button>
               <button
                 type="button"
                 class="math-category-tab-btn ${curCat === 'charles' ? 'active' : ''}"
@@ -1274,7 +1284,10 @@
       state.currentIndex = 0;
       const exams = window.PHYS_EXAMS_DATA || {};
       const allExams = Object.values(exams);
-      if (cat === 'charles') {
+      if (cat === 'dangtich') {
+        const dt = allExams.filter(e => e.group === 'dangtich' || e.code.startsWith('ly_dangtich_'));
+        if (dt.length) state.currentExamId = dt[0].code;
+      } else if (cat === 'charles') {
         const c = allExams.filter(e => e.group === 'charles' || e.code.startsWith('ly_charles_'));
         if (c.length) state.currentExamId = c[0].code;
       } else if (cat === 'boyle') {
@@ -1284,7 +1297,7 @@
         const d = allExams.filter(e => e.group === 'dhpt' || (e.code.startsWith('ly_cd2_') && !e.code.startsWith('ly_boyle_')));
         if (d.length) state.currentExamId = d[0].code;
       } else {
-        const n = allExams.filter(e => e.group !== 'charles' && e.group !== 'boyle' && e.group !== 'dhpt' && !e.code.startsWith('ly_charles_') && !e.code.startsWith('ly_boyle_') && !e.code.startsWith('ly_cd2_'));
+        const n = allExams.filter(e => e.group !== 'dangtich' && e.group !== 'charles' && e.group !== 'boyle' && e.group !== 'dhpt' && !e.code.startsWith('ly_dangtich_') && !e.code.startsWith('ly_charles_') && !e.code.startsWith('ly_boyle_') && !e.code.startsWith('ly_cd2_'));
         if (n.length) state.currentExamId = n[0].code;
       }
       saveState();
