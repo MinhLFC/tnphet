@@ -2194,11 +2194,20 @@
     }
   }
 
+  function mergeKnttExams() {
+    if (window.MATH_KNTT_EXAMS_DATA) {
+      for (const [code, examData] of Object.entries(window.MATH_KNTT_EXAMS_DATA)) {
+        MATH_EXAMS[code] = examData;
+      }
+    }
+  }
+  mergeKnttExams();
+
   // Trạng thái ứng dụng Đề Toán 12
   const state = {
-    category: 'dinhki', // 'dinhki' | 'kha' | 'hk1_14' | 'thpt' | 'oxyz'
+    category: MATH_EXAMS.kntt_hk1_de1 ? 'kntt_hk1' : 'dinhki', // 'kntt_hk1' | 'dinhki' | 'kha' | 'hk1_14' | 'thpt' | 'oxyz'
     examGroup: 'gk1',
-    examCode: window.MATH_ALL_EXAMS_DATA ? 'gk1_de1' : 'de2',
+    examCode: MATH_EXAMS.kntt_hk1_de1 ? 'kntt_hk1_de1' : (window.MATH_ALL_EXAMS_DATA ? 'gk1_de1' : 'de2'),
     mode: 'slide', // 'slide' | 'list' | 'theory'
     partFilter: 'ALL', // 'ALL' | 1 | 2 | 3
     statusFilter: 'ALL',
@@ -2321,9 +2330,35 @@
     };
   }
 
+  let knttLoading = false;
+  function ensureMathDataLoaded() {
+    mergeKnttExams();
+    if (MATH_EXAMS.kntt_hk1_de1 || knttLoading) return;
+    knttLoading = true;
+    const s = document.createElement('script');
+    s.src = 'assets/js/lab-math-kntt-data.js?v=20261202_v2';
+    s.onload = s.onerror = () => {
+      knttLoading = false;
+      const hadKntt = !!MATH_EXAMS.kntt_hk1_de1;
+      mergeKnttExams();
+      if (!hadKntt && MATH_EXAMS.kntt_hk1_de1 && state.category === 'dinhki' && state.examCode === 'gk1_de1') {
+        state.category = 'kntt_hk1';
+        state.examCode = 'kntt_hk1_de1';
+      } else if (state.category === 'kntt_hk1' && !state.examCode.startsWith('kntt_hk1_')) {
+        state.examCode = 'kntt_hk1_de1';
+      } else if (state.category === 'thpt' && !['thpt_nct', 'thpt_pbc', 'thpt_vietduc'].includes(state.examCode)) {
+        state.examCode = 'thpt_nct';
+      }
+      renderMathApp();
+    };
+    document.head.appendChild(s);
+  }
+
   function renderMathApp() {
     const root = document.getElementById('experiment-toan12');
     if (!root) return;
+
+    ensureMathDataLoaded();
 
     const exam = getCurrentExam();
     const filtered = getFilteredQuestions();
@@ -2341,10 +2376,11 @@
     }
 
     const catTitleMap = {
+      kntt_hk1: 'Bộ 10 Đề Cương Ôn Tập HK1 Toán 12 (KNTT)',
       dinhki: 'Bộ 20 Đề Ôn Định Kì Toán 12',
       kha: 'Bộ 25 Đề Ôn Tập Giữa Kì 1 — Thầy Minh',
       hk1_14: 'Bộ 14 Đề Ôn Tập Học Kì 1 Toán 12',
-      thpt: 'Đề Thi Khảo Sát / Giữa Kì 1 Trường THPT',
+      thpt: 'Đề Thi Học Kì 1 / Giữa Kì 1 Trường THPT',
       oxyz: 'Chương 5: Phương Pháp Tọa Độ Trong Không Gian Oxyz'
     };
 
@@ -2418,17 +2454,10 @@
             <div class="math-category-tabs">
               <button
                 type="button"
-                class="math-category-tab-btn ${state.category === 'dinhki' ? 'active' : ''}"
-                onclick="window.MathQuizApp.selectCategory('dinhki')"
+                class="math-category-tab-btn ${state.category === 'kntt_hk1' ? 'active' : ''}"
+                onclick="window.MathQuizApp.selectCategory('kntt_hk1')"
               >
-                📘 20 Đề Ôn Định Kì
-              </button>
-              <button
-                type="button"
-                class="math-category-tab-btn ${state.category === 'kha' ? 'active' : ''}"
-                onclick="window.MathQuizApp.selectCategory('kha')"
-              >
-                📕 25 Đề Ôn GK1 — Toán Thầy Minh
+                📗 10 Đề Cương HK1 (KNTT)
               </button>
               <button
                 type="button"
@@ -2442,7 +2471,21 @@
                 class="math-category-tab-btn ${state.category === 'thpt' ? 'active' : ''}"
                 onclick="window.MathQuizApp.selectCategory('thpt')"
               >
-                🏫 Đề Thi Trường THPT (2 Đề)
+                🏫 Đề Thi Trường THPT (3 Đề)
+              </button>
+              <button
+                type="button"
+                class="math-category-tab-btn ${state.category === 'dinhki' ? 'active' : ''}"
+                onclick="window.MathQuizApp.selectCategory('dinhki')"
+              >
+                📘 20 Đề Ôn Định Kì
+              </button>
+              <button
+                type="button"
+                class="math-category-tab-btn ${state.category === 'kha' ? 'active' : ''}"
+                onclick="window.MathQuizApp.selectCategory('kha')"
+              >
+                📕 25 Đề Ôn GK1 — Toán Thầy Minh
               </button>
               <button
                 type="button"
@@ -2479,7 +2522,26 @@
             </div>
           </div>
 
-          ${state.category === 'dinhki' ? `
+          ${state.category === 'kntt_hk1' ? `
+            <div class="math-exam-grid-20">
+              ${Array.from({ length: 10 }, (_, i) => {
+                const num = i + 1;
+                const code = `kntt_hk1_de${num}`;
+                const isAct = state.examCode === code;
+                const hasProg = hasExamProgress(code);
+                return `
+                  <button
+                    type="button"
+                    class="math-exam-num-btn ${isAct ? 'active' : ''} ${hasProg ? 'has-progress' : ''}"
+                    onclick="window.MathQuizApp.selectExam('${code}')"
+                    title="Chuyển sang Đề số ${num} (KNTT)"
+                  >
+                    Đề ${num}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : (state.category === 'dinhki' ? `
             <div class="math-exam-grid-20">
               ${Array.from({ length: 20 }, (_, i) => {
                 const num = i + 1;
@@ -2540,6 +2602,18 @@
             <div class="math-thpt-grid">
               <button
                 type="button"
+                class="math-thpt-btn ${state.examCode === 'thpt_nct' ? 'active' : ''} ${hasExamProgress('thpt_nct') ? 'has-progress' : ''}"
+                onclick="window.MathQuizApp.selectExam('thpt_nct')"
+              >
+                <div class="thpt-btn-top">
+                  <span class="thpt-btn-badge">MÃ ĐỀ 1201</span>
+                  <span class="thpt-btn-year">NĂM HỌC 2025-2026</span>
+                </div>
+                <div class="thpt-btn-title">🏫 THPT Nguyễn Công Trứ (TP.HCM)</div>
+                <div class="thpt-btn-desc">Đề kiểm tra học kỳ I — 22 câu chuẩn cấu trúc mới (Đã bổ sung đầy đủ lời giải)</div>
+              </button>
+              <button
+                type="button"
                 class="math-thpt-btn ${state.examCode === 'thpt_pbc' ? 'active' : ''} ${hasExamProgress('thpt_pbc') ? 'has-progress' : ''}"
                 onclick="window.MathQuizApp.selectExam('thpt_pbc')"
               >
@@ -2588,7 +2662,7 @@
                 `;
               }).join('')}
             </div>
-          `)))}
+          `))))}
         </div>
 
         <!-- Thanh lọc trạng thái & Thống kê kết quả -->
@@ -3148,9 +3222,15 @@
 
   window.MathQuizApp = {
     selectCategory(cat) {
-      if (cat !== 'dinhki' && cat !== 'thpt' && cat !== 'kha' && cat !== 'hk1_14' && cat !== 'oxyz') return;
+      if (cat !== 'kntt_hk1' && cat !== 'dinhki' && cat !== 'thpt' && cat !== 'kha' && cat !== 'hk1_14' && cat !== 'oxyz') return;
+      ensureMathDataLoaded();
       state.category = cat;
-      if (cat === 'dinhki') {
+      if (cat === 'kntt_hk1') {
+        if (!state.examCode.startsWith('kntt_hk1_')) {
+          state.examCode = 'kntt_hk1_de1';
+        }
+        if (state.mode === 'theory') state.mode = 'slide';
+      } else if (cat === 'dinhki') {
         if (!state.examCode.startsWith('gk1_')) {
           state.examCode = 'gk1_de1';
         }
@@ -3166,8 +3246,8 @@
         }
         if (state.mode === 'theory') state.mode = 'slide';
       } else if (cat === 'thpt') {
-        if (state.examCode !== 'thpt_pbc' && state.examCode !== 'thpt_vietduc') {
-          state.examCode = 'thpt_pbc';
+        if (state.examCode !== 'thpt_nct' && state.examCode !== 'thpt_pbc' && state.examCode !== 'thpt_vietduc') {
+          state.examCode = MATH_EXAMS.thpt_nct ? 'thpt_nct' : 'thpt_pbc';
         }
         if (state.mode === 'theory') state.mode = 'slide';
       } else if (cat === 'oxyz') {
@@ -3179,10 +3259,13 @@
       renderMathApp();
     },
     selectExam(examCode) {
+      mergeKnttExams();
       if (!MATH_EXAMS[examCode]) return;
       state.examCode = examCode;
-      if (examCode === 'thpt_pbc' || examCode === 'thpt_vietduc') {
+      if (examCode === 'thpt_nct' || examCode === 'thpt_pbc' || examCode === 'thpt_vietduc') {
         state.category = 'thpt';
+      } else if (examCode.startsWith('kntt_hk1_')) {
+        state.category = 'kntt_hk1';
       } else if (examCode.startsWith('kha_')) {
         state.category = 'kha';
       } else if (examCode.startsWith('hk1_de')) {

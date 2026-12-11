@@ -25,9 +25,9 @@
   const STORAGE_KEY = 'tnphet_phys_quiz_state_v4';
 
   const state = {
-    category: 'boyle', // 'boyle' | 'dhpt' | 'nhiet'
-    currentExamId: 'ly_boyle_d1',
-    mode: 'slide', // 'slide' | 'list'
+    category: 'hk1_de', // 'hk1_de' | 'pttt' | 'dangtich' | 'charles' | 'boyle' | 'dhpt' | 'nhiet'
+    currentExamId: 'ly_hk1_de1',
+    mode: 'slide', // 'slide' | 'list' | 'theory'
     currentIndex: 0,
     filterPart: 'ALL', // 'ALL' | 1 | 2 | 3
     filterStarred: false,
@@ -334,6 +334,74 @@
     };
   }
 
+  let cdDataLoading = false;
+  function ensurePhysDataLoaded() {
+    if (cdDataLoading) return false;
+    const exams = window.PHYS_EXAMS_DATA || {};
+    const missing = [];
+    if (!exams.ly_charles_lt) missing.push('assets/js/lab-phys-cd3-data.js?v=20261201_v2');
+    if (!exams.ly_dangtich_lt) missing.push('assets/js/lab-phys-cd4-data.js?v=20261201_v2');
+    if (!exams.ly_pttt_d1_lt) missing.push('assets/js/lab-phys-cd5-data.js?v=20261201_v2');
+    if (!exams.ly_hk1_de1) missing.push('assets/js/lab-phys-hk1-de-data.js?v=20261211_v2');
+    if (!missing.length) return true;
+
+    cdDataLoading = true;
+    let remaining = missing.length;
+    missing.forEach((src) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = s.onerror = () => {
+        remaining--;
+        if (remaining <= 0) {
+          cdDataLoading = false;
+          syncCategoryAndExam();
+          renderPhysApp();
+        }
+      };
+      document.head.appendChild(s);
+    });
+    return false;
+  }
+
+  function getExamCat(examId) {
+    if (!examId) return '';
+    if (examId.startsWith('ly_hk1_')) return 'hk1_de';
+    if (examId.startsWith('ly_pttt_')) return 'pttt';
+    if (examId.startsWith('ly_dangtich_')) return 'dangtich';
+    if (examId.startsWith('ly_charles_')) return 'charles';
+    if (examId.startsWith('ly_boyle_')) return 'boyle';
+    if (examId.startsWith('ly_cd2_')) return 'dhpt';
+    return 'nhiet';
+  }
+
+  function getExamsForCat(cat) {
+    const allExams = Object.values(window.PHYS_EXAMS_DATA || {});
+    if (cat === 'hk1_de') return allExams.filter(e => e.group === 'hk1_de' || e.code.startsWith('ly_hk1_'));
+    if (cat === 'pttt') return allExams.filter(e => e.group === 'pttt' || e.code.startsWith('ly_pttt_'));
+    if (cat === 'dangtich') return allExams.filter(e => e.group === 'dangtich' || e.code.startsWith('ly_dangtich_'));
+    if (cat === 'charles') return allExams.filter(e => e.group === 'charles' || e.code.startsWith('ly_charles_'));
+    if (cat === 'boyle') return allExams.filter(e => e.group === 'boyle' || e.code.startsWith('ly_boyle_'));
+    if (cat === 'dhpt') return allExams.filter(e => e.group === 'dhpt' || (e.code.startsWith('ly_cd2_') && !e.code.startsWith('ly_boyle_')));
+    return allExams.filter(e => e.group !== 'hk1_de' && e.group !== 'pttt' && e.group !== 'dangtich' && e.group !== 'charles' && e.group !== 'boyle' && e.group !== 'dhpt' && !e.code.startsWith('ly_hk1_') && !e.code.startsWith('ly_pttt_') && !e.code.startsWith('ly_dangtich_') && !e.code.startsWith('ly_charles_') && !e.code.startsWith('ly_boyle_') && !e.code.startsWith('ly_cd2_'));
+  }
+
+  function syncCategoryAndExam() {
+    const exams = window.PHYS_EXAMS_DATA || {};
+    const list = getExamsForCat(state.category);
+    if (list.length > 0) {
+      const belongs = list.some(e => e.code === state.currentExamId);
+      if (!belongs || !exams[state.currentExamId]) {
+        state.currentExamId = list[0].code;
+      }
+    } else if (!exams[state.currentExamId]) {
+      const all = Object.values(exams);
+      if (all.length) {
+        state.currentExamId = all[0].code;
+        state.category = getExamCat(state.currentExamId);
+      }
+    }
+  }
+
   function loadSavedState() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -341,11 +409,11 @@
         const p = JSON.parse(saved);
         if (p.category) state.category = p.category;
         if (p.currentExamId && window.PHYS_EXAMS_DATA && window.PHYS_EXAMS_DATA[p.currentExamId]) {
-          state.currentExamId = p.currentExamId;
-          if (p.currentExamId.startsWith('ly_boyle_')) {
-            state.category = 'boyle';
-          } else if (p.currentExamId.startsWith('ly_cd2_')) {
-            state.category = 'dhpt';
+          const examCat = getExamCat(p.currentExamId);
+          // Nếu người dùng đã bấm chuyển sang tab mới (vd: pttt) nhưng lúc đó dữ liệu chưa tải kịp nên currentExamId còn kẹt ở đề cũ, ưu tiên p.category
+          if (!p.category || p.category === examCat) {
+            state.currentExamId = p.currentExamId;
+            state.category = examCat;
           }
         }
         if (p.starredQuestions) state.starredQuestions = p.starredQuestions;
@@ -357,6 +425,7 @@
     } catch (e) {
       console.warn('Cannot load phys quiz state:', e);
     }
+    syncCategoryAndExam();
   }
 
   function saveState() {
@@ -386,6 +455,9 @@
     const root = document.getElementById('experiment-ly12');
     if (!root) return;
 
+    ensurePhysDataLoaded();
+    syncCategoryAndExam();
+
     const exam = getCurrentExam();
     if (!exam) {
       root.innerHTML = `
@@ -411,30 +483,11 @@
       state.currentIndex = Math.max(0, filtered.length - 1);
     }
     const stats = getExamStats();
-    const exams = window.PHYS_EXAMS_DATA || {};
-    const allExams = Object.values(exams);
 
-    let curCat = state.category;
-    if (!curCat) {
-      if (state.currentExamId.startsWith('ly_dangtich_')) curCat = 'dangtich';
-      else if (state.currentExamId.startsWith('ly_charles_')) curCat = 'charles';
-      else if (state.currentExamId.startsWith('ly_boyle_')) curCat = 'boyle';
-      else if (state.currentExamId.startsWith('ly_cd2_')) curCat = 'dhpt';
-      else curCat = 'nhiet';
-    }
+    let curCat = state.category || getExamCat(state.currentExamId) || 'hk1_de';
     state.category = curCat;
 
-    const dangtichExams = allExams.filter(e => e.group === 'dangtich' || e.code.startsWith('ly_dangtich_'));
-    const charlesExams = allExams.filter(e => e.group === 'charles' || e.code.startsWith('ly_charles_'));
-    const boyleExams = allExams.filter(e => e.group === 'boyle' || e.code.startsWith('ly_boyle_'));
-    const dhptExams = allExams.filter(e => e.group === 'dhpt' || (e.code.startsWith('ly_cd2_') && !e.code.startsWith('ly_boyle_')));
-    const nhietExams = allExams.filter(e => e.group !== 'dangtich' && e.group !== 'charles' && e.group !== 'boyle' && e.group !== 'dhpt' && !e.code.startsWith('ly_dangtich_') && !e.code.startsWith('ly_charles_') && !e.code.startsWith('ly_boyle_') && !e.code.startsWith('ly_cd2_'));
-
-    let activeExamList = boyleExams;
-    if (curCat === 'dangtich') activeExamList = dangtichExams.length ? dangtichExams : allExams;
-    else if (curCat === 'charles') activeExamList = charlesExams.length ? charlesExams : allExams;
-    else if (curCat === 'dhpt') activeExamList = dhptExams.length ? dhptExams : allExams;
-    else if (curCat === 'nhiet') activeExamList = nhietExams.length ? nhietExams : allExams;
+    let activeExamList = getExamsForCat(curCat);
 
     if (state.mode === 'theory' && !exam.theoryHtml) {
       state.mode = 'slide';
@@ -504,6 +557,20 @@
         <div class="math-exam-selector-bar selector-40-exams">
           <div class="math-exam-top-row">
             <div class="math-category-tabs">
+              <button
+                type="button"
+                class="math-category-tab-btn ${curCat === 'hk1_de' ? 'active' : ''}"
+                onclick="window.PhysQuizApp.selectCategory('hk1_de')"
+              >
+                📝 5 Đề Kiểm Tra Cuối HK1 (Mã đề 1–5 • 140 câu)
+              </button>
+              <button
+                type="button"
+                class="math-category-tab-btn ${curCat === 'pttt' ? 'active' : ''}"
+                onclick="window.PhysQuizApp.selectCategory('pttt')"
+              >
+                🧪 CĐ5: PT Trạng Thái Khí Lí Tưởng (173 câu)
+              </button>
               <button
                 type="button"
                 class="math-category-tab-btn ${curCat === 'dangtich' ? 'active' : ''}"
@@ -1282,24 +1349,9 @@
       state.selectedSection = 'ALL';
       state.filterPart = 'ALL';
       state.currentIndex = 0;
-      const exams = window.PHYS_EXAMS_DATA || {};
-      const allExams = Object.values(exams);
-      if (cat === 'dangtich') {
-        const dt = allExams.filter(e => e.group === 'dangtich' || e.code.startsWith('ly_dangtich_'));
-        if (dt.length) state.currentExamId = dt[0].code;
-      } else if (cat === 'charles') {
-        const c = allExams.filter(e => e.group === 'charles' || e.code.startsWith('ly_charles_'));
-        if (c.length) state.currentExamId = c[0].code;
-      } else if (cat === 'boyle') {
-        const b = allExams.filter(e => e.group === 'boyle' || e.code.startsWith('ly_boyle_'));
-        if (b.length) state.currentExamId = b[0].code;
-      } else if (cat === 'dhpt') {
-        const d = allExams.filter(e => e.group === 'dhpt' || (e.code.startsWith('ly_cd2_') && !e.code.startsWith('ly_boyle_')));
-        if (d.length) state.currentExamId = d[0].code;
-      } else {
-        const n = allExams.filter(e => e.group !== 'dangtich' && e.group !== 'charles' && e.group !== 'boyle' && e.group !== 'dhpt' && !e.code.startsWith('ly_dangtich_') && !e.code.startsWith('ly_charles_') && !e.code.startsWith('ly_boyle_') && !e.code.startsWith('ly_cd2_'));
-        if (n.length) state.currentExamId = n[0].code;
-      }
+      ensurePhysDataLoaded();
+      const list = getExamsForCat(cat);
+      if (list.length) state.currentExamId = list[0].code;
       saveState();
       renderPhysApp();
     },

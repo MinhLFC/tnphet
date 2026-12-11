@@ -4,7 +4,7 @@
  * Tương thích hoàn toàn với Vercel cleanUrls
  */
 
-const CACHE_NAME = 'qm2025-hcmue-v4';
+const CACHE_NAME = 'qm2025-hcmue-v10';
 const CORE_ASSETS = [
   '/chamthi',
   '/manifest.json',
@@ -46,22 +46,26 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-first: luôn lấy bản mới nhất từ máy chủ (tôn trọng ?v=... cache-buster),
+// chỉ dùng cache khi mất mạng (offline) để PWA Chấm thi vẫn hoạt động.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-      const networkFetch = fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse || caches.match('/chamthi'));
-
-      return cachedResponse || networkFetch;
-    })
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return networkResponse;
+      })
+      .catch(async () =>
+        (await caches.match(event.request)) ||
+        (await caches.match(event.request, { ignoreSearch: true })) ||
+        caches.match('/chamthi')
+      )
   );
 });

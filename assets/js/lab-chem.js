@@ -19,11 +19,11 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'chem_quiz_state_v3';
+  const STORAGE_KEY = 'chem_quiz_state_v4';
 
   const state = {
-    category: 'de_on', // 'de_on' | 'chuyende'
-    currentExamId: 'hoa_de1',
+    category: 'hk1_thpt', // 'hk1_thpt' | 'hk1_dc' | 'de_on' | 'chuyende' | 'ch5'
+    currentExamId: 'chem_hk1_lhp',
     currentIndex: 0,
     mode: 'slide', // 'slide' | 'list'
     filterPart: 'ALL', // 'ALL' | 1 | 2 | 3
@@ -89,8 +89,30 @@
     } catch (e) {}
   }
 
+  let chemFallbackLoading = false;
+  function ensureChemDataLoaded() {
+    if (window.CHEM_HK1_THPT_EXAMS_DATA && window.CHEM_ALL_EXAMS_DATA) {
+      Object.assign(window.CHEM_ALL_EXAMS_DATA, window.CHEM_HK1_THPT_EXAMS_DATA);
+      return;
+    }
+    if (chemFallbackLoading) return;
+    chemFallbackLoading = true;
+    const s = document.createElement('script');
+    s.src = 'assets/js/lab-chem-hk1-thpt-data.js?v=20261211_v2';
+    s.onload = function () {
+      if (window.CHEM_HK1_THPT_EXAMS_DATA && window.CHEM_ALL_EXAMS_DATA) {
+        Object.assign(window.CHEM_ALL_EXAMS_DATA, window.CHEM_HK1_THPT_EXAMS_DATA);
+      }
+      renderChemApp();
+    };
+    document.head.appendChild(s);
+  }
+
   function getCurrentExam() {
     if (!window.CHEM_ALL_EXAMS_DATA) return null;
+    if (window.CHEM_HK1_THPT_EXAMS_DATA && !window.CHEM_ALL_EXAMS_DATA.chem_hk1_lhp) {
+      Object.assign(window.CHEM_ALL_EXAMS_DATA, window.CHEM_HK1_THPT_EXAMS_DATA);
+    }
     return window.CHEM_ALL_EXAMS_DATA[state.currentExamId] || Object.values(window.CHEM_ALL_EXAMS_DATA)[0];
   }
 
@@ -236,13 +258,16 @@
     const stats = getExamStats();
     const exams = window.CHEM_ALL_EXAMS_DATA || {};
     const allExams = Object.values(exams);
-    const hk1DcExams = allExams.filter(e => e.group === 'hk1_dc' || (e.code && e.code.startsWith('chem_hk1_')));
+    const hk1ThptExams = allExams.filter(e => e.group === 'hk1_thpt');
+    const hk1DcExams = allExams.filter(e => e.group === 'hk1_dc' || (e.group !== 'hk1_thpt' && e.code && e.code.startsWith('chem_hk1_ch')));
     const ch5Exams = allExams.filter(e => e.group === 'ch5' || (e.code && e.code.startsWith('chem_ch5_')));
     const chuyenDeExams = allExams.filter(e => e.group === 'chuyende');
-    const deOnExams = allExams.filter(e => e.group !== 'chuyende' && e.group !== 'ch5' && e.group !== 'hk1_dc' && (!e.code || (!e.code.startsWith('chem_ch5_') && !e.code.startsWith('chem_hk1_'))));
+    const deOnExams = allExams.filter(e => e.group !== 'chuyende' && e.group !== 'ch5' && e.group !== 'hk1_dc' && e.group !== 'hk1_thpt' && (!e.code || (!e.code.startsWith('chem_ch5_') && !e.code.startsWith('chem_hk1_'))));
 
     // Đồng bộ category với đề hiện tại
-    if (exam && (exam.group === 'hk1_dc' || (exam.code && exam.code.startsWith('chem_hk1_')))) {
+    if (exam && exam.group === 'hk1_thpt') {
+      state.category = 'hk1_thpt';
+    } else if (exam && (exam.group === 'hk1_dc' || (e => e.code && e.code.startsWith('chem_hk1_ch'))(exam))) {
       state.category = 'hk1_dc';
     } else if (exam && (exam.group === 'ch5' || (exam.code && exam.code.startsWith('chem_ch5_')))) {
       state.category = 'ch5';
@@ -251,9 +276,11 @@
     } else if (exam && !state.category) {
       state.category = 'de_on';
     }
-    const curCat = state.category || 'de_on';
+    const curCat = state.category || 'hk1_thpt';
     let activeExamList = deOnExams;
-    if (curCat === 'hk1_dc') {
+    if (curCat === 'hk1_thpt') {
+      activeExamList = hk1ThptExams.length ? hk1ThptExams : allExams;
+    } else if (curCat === 'hk1_dc') {
       activeExamList = hk1DcExams.length ? hk1DcExams : allExams;
     } else if (curCat === 'ch5') {
       activeExamList = ch5Exams.length ? ch5Exams : allExams;
@@ -330,6 +357,13 @@
         <div class="math-exam-selector-bar selector-40-exams">
           <div class="math-exam-top-row">
             <div class="math-category-tabs">
+              <button
+                type="button"
+                class="math-category-tab-btn ${curCat === 'hk1_thpt' ? 'active' : ''}"
+                onclick="window.ChemQuizApp.selectCategory('hk1_thpt')"
+              >
+                🏫 8 Đề Thi Cuối HK1 (Các Trường &amp; Sở GD)
+              </button>
               <button
                 type="button"
                 class="math-category-tab-btn ${curCat === 'hk1_dc' ? 'active' : ''}"
@@ -1173,7 +1207,9 @@ function renderSlideView(filtered) {
 
     selectCategory: function (cat) {
       state.category = cat;
-      if (cat === 'hk1_dc') {
+      if (cat === 'hk1_thpt') {
+        state.currentExamId = 'chem_hk1_lhp';
+      } else if (cat === 'hk1_dc') {
         state.currentExamId = 'chem_hk1_ch1';
       } else if (cat === 'ch5') {
         state.currentExamId = 'chem_ch5_cd1';
@@ -1211,7 +1247,9 @@ function renderSlideView(filtered) {
     selectExam: function (examCode) {
       state.currentExamId = examCode;
       const exam = window.CHEM_ALL_EXAMS_DATA && window.CHEM_ALL_EXAMS_DATA[examCode];
-      if (exam && (exam.group === 'hk1_dc' || examCode.startsWith('chem_hk1_'))) {
+      if (exam && exam.group === 'hk1_thpt') {
+        state.category = 'hk1_thpt';
+      } else if (exam && (exam.group === 'hk1_dc' || examCode.startsWith('chem_hk1_ch'))) {
         state.category = 'hk1_dc';
       } else if (exam && (exam.group === 'ch5' || examCode.startsWith('chem_ch5_'))) {
         state.category = 'ch5';
@@ -1404,10 +1442,12 @@ function renderSlideView(filtered) {
   setupKeyboard();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
+      ensureChemDataLoaded();
       loadSavedState();
       renderChemApp();
     });
   } else {
+    ensureChemDataLoaded();
     loadSavedState();
     renderChemApp();
   }
